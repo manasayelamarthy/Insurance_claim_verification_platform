@@ -1,208 +1,163 @@
----
-title: ClaimPilot
-emoji: 🛡️
-colorFrom: blue
-colorTo: indigo
-sdk: docker
-app_port: 8000
-pinned: false
----
-
 # ClaimPilot — AI-Powered Insurance Claim Intelligence Platform
 
-ClaimPilot automates insurance claim verification. It reads hospital bills and
-discharge summaries with OCR, loads the assigned policy PDF, validates key
-identity fields, and gives a claims officer a review-ready result.
+ClaimPilot is an end-to-end **Insurance Claim Verification & Compliance Platform**. It automates hospital bill and discharge-summary OCR verification, deterministic policy eligibility calculation, anomaly/risk screening, and grounded policy Q&A—giving claims officers an auditable, review-ready workspace while keeping humans in full control of the final decision.
 
-## ✅ Current capabilities (Phase 1 + Phase 2 MVP)
+- **Live Deployment (Render):** https://claimpilot-fr74.onrender.com
+- **Interactive App (`/app`):** https://claimpilot-fr74.onrender.com/app
 
-- **Landing page** at `/` — public marketing site
-- **Member portal** at `/app` — claim submission, document upload, OCR verification, policy Q&A
-- **Employee dashboard** at `/app` — claim queue with search & status filters, decision breakdown,
-  risk findings, claim timeline, review actions, audit history
-- **Analytics overview** — approval rate, processing time, monthly volume, top hospitals
-- **Policy Q&A** — grounded answers from policy PDFs with Gemini/OpenAI + TF-IDF retrieval
-- **OCR verification** — Tesseract extracts and cross-checks identity fields across documents
-- **Deterministic financials** — eligible amount, co-payment, deductible, payable
-- **Risk screening** — explainable anomaly findings per claim
-- **JWT auth** with PBKDF2 passwords, role-based access, immutable audit trail
-- **Email notification stubs** — ready for SMTP/SendGrid wiring
-- **SQLite + local storage** MVP; PostgreSQL/S3 migration-ready
+---
 
-## Current capabilities
+## Landing Page Preview
 
-- Load and validate structured ground truth for five user claim bundles
-- Model patients, hospitals, procedures, financials, and claim documents
-- Extract text from hospital bill and discharge-summary images with Tesseract
-- Read assigned policy PDFs
-- Compare OCR identity fields with the reference ground truth
-- Calculate eligible amount, co-payment, deductible, and payable amount
-- Detect excluded treatment and network-hospital violations
-- Extract text from TXT, PDF, and image claim documents
-- Accept claim document uploads with filename and size validation
-- Split policy PDFs into page-aware searchable clauses
-- Search policy clauses with TF-IDF cosine similarity scores
-- Ask policy questions with grounded clause answers and page citations
-- Generate policy answers with an OpenAI-compatible LLM using retrieved evidence only
-- Screen claims for explainable anomalies and manual-review signals
-- Record employee approval, rejection, and document-request actions with audit history
-- Persist curated member profiles and policy assignments in SQLite
-- Persist claim metadata, document hashes, calculated decisions, and claim status history in SQLite
-- Let members upload replacement bills or discharge summaries while retaining curated local defaults
-- Let new members select a policy, create an account, submit a claim amount, and track an estimated payable amount
-- Authenticate employees and members with JWT access tokens and PBKDF2 password hashes
-- Return a human-review recommendation without making an automatic denial
+![ClaimPilot Landing Page](docs/screenshots/landing_page.jpg)
 
-## Run tests
+---
 
-```powershell
-python -m unittest discover -s .\tests -v
+## Key Capabilities
+
+### Member Portal (`/app`)
+- **Account Registration & Policy Selection:** New members select a policy template, enter patient/hospital/claim details, and automatically generate a claim bundle.
+- **Document Upload & Verification:** Upload hospital bills and discharge summaries (`.pdf`, `.txt`, `.png`, `.jpg`, `.jpeg`, up to 10 MB) with SHA-256 integrity hashing.
+- **Automated OCR Cross-Checking:** Tesseract OCR + `pypdf` extract text and verify patient name, hospital, and diagnosis fields against claim records.
+- **Estimated Claim Outcome:** Displays deterministic eligible amount, co-payment, deductible, and estimated payable amount.
+- **Grounded Policy Q&A:** Ask plain-English questions about the assigned policy; retrieves relevant clauses via TF-IDF cosine similarity and optionally synthesizes answers with Gemini or an OpenAI-compatible LLM with page citations.
+
+### Employee Operations Console (`/app`)
+- **Claim Queue with Search & Status Filters:** Filter claims by status (`under_review`, `documents_pending`, `documents_requested`, `approved`, `rejected`) or search by claim ID, patient, or hospital.
+- **Deterministic Financial Breakdown:** Transparent calculation of eligible amount, room-limit excess, co-payment, deductible, and final payable amount with policy reasoning.
+- **Explainable Risk Screening:** Flags policy/member mismatches, sum-insured overages, room-charge anomalies, and document-integrity signals with a 0–100 score.
+- **Protected Evidence Viewer:** Fetches claim documents with JWT Bearer authentication and opens them securely in-browser.
+- **Claim Timeline & Audit History:** Full chronological status transitions and immutable employee review actions (`approved`, `rejected`, `documents_requested`) with notes.
+- **Analytics Overview Dashboard:** Live metrics for total claims, approval rate, average processing time, claims by status, monthly claim volume, top hospitals, and recent activity.
+- **Email Notification Hook:** Ready-to-wire SMTP notification module (`app/insurance/notifications.py`) triggered on claim status updates.
+
+---
+
+## Architecture
+
+```text
+Browser (Landing Page / React SPA)
+  │  JWT Bearer Auth
+  ▼
+FastAPI (app/web.py)
+  ├── /                       → Landing page (web/index.html)
+  ├── /app                    → Built React SPA (frontend/dist)
+  ├── /api/auth/*             → JWT login, signup, password setup
+  ├── /api/users/*            → Member claim, OCR review, document uploads
+  ├── /api/claims/*           → Queue, search, decision, risk, timeline, evidence, audit
+  ├── /api/analytics/overview → Platform-wide metrics
+  └── /api/policies/*         → TF-IDF policy search & grounded LLM Q&A
+  │
+  ├── SQLite (data/insurance.sqlite3, data/review_audit.sqlite3)
+  ├── Local Claim & Policy Storage (data/claims/, data/external/curated/)
+  ├── OCR & Extraction (Tesseract OCR, Pillow, pypdf)
+  └── Optional LLM (Google Gemini generateContent or OpenAI-compatible API)
 ```
 
-## Run the application
+### Repository Map
 
-Install dependencies:
+| Path | Responsibility |
+|---|---|
+| `app/web.py` | FastAPI application, JWT middleware, all API routes, static serving |
+| `app/insurance/auth.py` | JWT issuance/validation and password management |
+| `app/insurance/database.py` | SQLite schema, idempotent seeding, document hashes, status history |
+| `app/insurance/decision.py` | Claim/policy parsing and deterministic financial calculation |
+| `app/insurance/risk.py` | Explainable anomaly & risk scoring engine |
+| `app/insurance/review.py` | Seeded & generated-member OCR verification workflows |
+| `app/insurance/documents.py` | TXT, PDF, and image text extraction |
+| `app/insurance/ocr.py` | Tesseract OCR wrapper |
+| `app/insurance/policy.py` | Policy PDF/text reader |
+| `app/insurance/policy_search.py` | Page-aware policy chunking and TF-IDF cosine similarity search |
+| `app/insurance/llm.py` | Grounded Q&A client for Gemini and OpenAI-compatible endpoints |
+| `app/insurance/analytics.py` | Aggregate dashboard metrics and monthly/hospital breakdowns |
+| `app/insurance/search_filter.py` | Paginated, sorted, filtered claim search and claim timeline |
+| `app/insurance/notifications.py` | SMTP email notification hook (logs when SMTP is unconfigured) |
+| `app/insurance/audit.py` | Immutable employee review action log |
+| `frontend/src/main.jsx` | React SPA (Login, Signup, Member Portal, Employee Dashboard, Analytics) |
+| `web/index.html` | Public landing page served at `/` |
+| `Dockerfile` | Multi-stage Node + Python + Tesseract OCR image |
+| `docker-entrypoint.sh` | First-run seed initialization for `/app/data` |
+| `render.yaml` | Render.com free-tier Docker Blueprint |
+
+---
+
+## API Endpoints
+
+| Route | Access | Purpose |
+|---|---|---|
+| `GET /` | Public | Landing page |
+| `GET /app` | Public | React application |
+| `GET /api/health` | Public | Health check (`{"status": "ok", "version": "2.0.0"}`) |
+| `POST /api/auth/login` | Public | Authenticate employee or member and issue JWT |
+| `GET /api/auth/signup-options` | Public | List available policy templates |
+| `POST /api/auth/signup` | Public | Register member and generate claim bundle |
+| `POST /api/auth/change-password` | Authenticated | Replace temporary or existing password |
+| `GET /api/me` | Authenticated | Current user profile and role |
+| `GET /api/users/{user_id}/claim` | Member owner | Member claim estimate and status |
+| `GET /api/users/{user_id}/review` | Member/Employee | OCR verification results |
+| `POST /api/users/{user_id}/documents` | Member owner | Upload `hospital_bill` or `discharge_summary` |
+| `GET /api/claims` | Employee | List all claims |
+| `GET /api/claims/search` | Employee | Filtered, sorted, paginated claim search |
+| `GET /api/claims/{claim_id}/decision` | Employee | Deterministic financial decision |
+| `GET /api/claims/{claim_id}/risk` | Employee | Explainable risk findings |
+| `GET /api/claims/{claim_id}/timeline` | Employee | Chronological claim status history |
+| `GET /api/claims/{claim_id}/documents` | Employee | List registered claim documents |
+| `GET /api/claims/{claim_id}/documents/{path}` | Employee | Stream protected claim evidence file |
+| `GET /api/claims/{claim_id}/review-actions` | Employee | List immutable review actions |
+| `POST /api/claims/{claim_id}/review-actions` | Employee | Record `approved`, `rejected`, or `documents_requested` |
+| `GET /api/analytics/overview` | Employee | Platform analytics metrics |
+| `GET /api/policies/search` | Authenticated | TF-IDF policy clause search |
+| `POST /api/policies/ask` | Authenticated | Grounded policy Q&A with citations |
+
+---
+
+## Demo Credentials (Seeded Data)
+
+- **Employee:** `employee-001` / `employee123` *(forced to set a new ≥12-character password on first login)*
+- **Member:** `user_001` / `member123`
+
+---
+
+## Local Development
+
+### Prerequisites
+- Python 3.11+
+- Node.js 20+ (for rebuilding `frontend/dist`)
+- Tesseract OCR installed (`C:\Program Files\Tesseract-OCR\tesseract.exe` on Windows, or `tesseract-ocr` on Linux)
+
+### 1. Backend Setup
 
 ```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -e .
-```
-
-Start the API:
-
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.web:app --reload
-```
-
-Open `http://127.0.0.1:8000` after building the React frontend, or run the
-frontend development server at `http://127.0.0.1:5173`.
-
-Build and run the React frontend:
-
-```powershell
-# Terminal 1: start the FastAPI backend from the repository root
-.\.venv\Scripts\python.exe -m uvicorn app.web:app --reload
-
-# Terminal 2: start the React development server
-cd .\frontend
-npm install
-npm run dev
-```
-
-For a production-style build, run `npm run build`; FastAPI serves the generated
-`frontend/dist` dashboard automatically.
-
-To enable LLM-backed policy answers, configure an OpenAI-compatible provider before
-starting the server:
-
-```powershell
-$env:LLM_API_KEY = "your-provider-key"
-$env:LLM_API_URL = "https://api.openai.com/v1/chat/completions"
-$env:LLM_MODEL = "gpt-4o-mini"
-```
-
-Google Gemini can be used directly with a Google AI Studio key:
-
-```powershell
 Copy-Item .env.example .env
-# Edit .env locally and replace the placeholder with your key.
-# The current supported default model is gemini-3.8-flash.
+# Edit .env and set APP_JWT_SECRET (and optionally GEMINI_API_KEY)
+.\.venv\Scripts\python.exe -m uvicorn app.web:app --reload
 ```
 
-When `GEMINI_API_KEY` is present, it takes priority over `LLM_API_KEY` and the
-native Gemini `generateContent` API is used.
-
-Authentication requires a local JWT secret:
+### 2. Frontend Setup
 
 ```powershell
-$env:APP_JWT_SECRET = "replace-with-a-long-random-secret"
+cd frontend
+npm install
+npm run build   # Builds frontend/dist served by FastAPI at /app
+# Or run dev server: npm run dev (http://127.0.0.1:5173)
 ```
 
-For the local synthetic seed, use `employee-001` / `employee123` for the
-employee dashboard, or `user_001` / `member123` for the member portal on first
-login. The application forces each seeded account to create a new password of
-at least 12 characters. Configure a strong secret before deployment.
+### 3. Run Tests
 
-`LLM_API_URL` can point to a compatible local server such as Ollama. The
-`POST /api/policies/ask` endpoint returns an explicit error when the provider is
-not configured or unavailable; it never substitutes an ungrounded answer.
-
-The React app has two views:
-
-- **Employee dashboard**: claim queue, deterministic decision breakdown, risk
-  findings, review actions, and audit history.
-- **Member portal**: member profile, assigned policy, OCR document verification,
-  claim review status, and policy questions answered from the member's assigned
-  policy with page citations.
-
-The application starts with a role-selection screen. Employees and members
-enter their identifier and password; the backend returns a JWT and enforces
-role-specific access to the dashboard APIs.
-
-The SQLite database is initialized at `data/insurance.sqlite3` from the curated
-mapping and claim folders on first use. It currently contains **5 users** and
-**3 synthetic claims**, with document metadata and SHA-256 hashes. Document
-binaries remain in the local claim storage folders; decisions and claim status
-history are persisted in SQLite. The seed is idempotent, so updated curated
-records can be synchronized without creating duplicates.
-
-The synthetic claim decision API is also available at:
-
-```text
-GET /api/claims
-GET /api/claims/CLM-1001/decision
-GET /api/claims/CLM-1001/risk
-GET /api/claims/CLM-1001/review-actions
-POST /api/claims/CLM-1001/review-actions
-POST /api/claims/CLM-1001/documents
-GET /api/policies/search?policy_file=policies/hdfc-ergo/energy-diabetes-hypertension__wordings.pdf&question=What%20is%20the%20room%20limit%3F
-POST /api/policies/ask
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Members can upload a replacement document through:
+All **40 backend tests** cover ground-truth loading, document extraction, OCR comparison, deterministic decisions, risk screening, policy search, LLM integration, audit logging, analytics, search/filtering, and notifications.
 
-```text
-POST /api/users/{user_id}/documents
-```
+---
 
-Choose `hospital_bill` or `discharge_summary` as `document_type` and send the
-file as multipart form data. If no upload exists, the curated local document is
-used automatically.
+## Docker & Cloud Deployment
 
-New members can use the **Create an account** link on the sign-in screen. They
-select a seeded policy template, enter the amount shown on their bill, and then
-upload the hospital bill and discharge summary from the member portal. The
-generated claim appears in the employee queue with a `documents_pending` status,
-and the member sees an estimated payable amount until employee review is
-complete.
-
-## Deployment shape
-
-The current application should not be deployed entirely to Vercel yet. Vercel
-is suitable for the React frontend, but the FastAPI backend currently depends
-on persistent SQLite and local document files. Vercel serverless storage is not
-reliable for those runtime files, and the current OCR flow requires a
-Tesseract executable.
-
-For a practical deployment:
-
-1. Deploy the React frontend to Vercel.
-2. Deploy the FastAPI backend to Render, Railway, Fly.io, or a similar
-   persistent service.
-3. Move SQLite data to PostgreSQL.
-4. Move uploaded documents to S3-compatible object storage or Supabase
-   Storage.
-5. Configure the frontend API base URL and backend CORS for the Vercel domain.
-6. Configure `APP_JWT_SECRET`, database, storage, and LLM settings as platform
-   secrets rather than committing them.
-
-After those changes, the frontend can remain on Vercel while the API, database,
-OCR worker, and document storage run on services designed for persistent
-workloads.
-
-## Run the complete application with Docker
-
-The included Docker image keeps the current architecture together: FastAPI,
-the built React dashboard, SQLite, local claim files, and Tesseract OCR.
+### Run Locally with Docker
 
 ```powershell
 docker build -t claimpilot .
@@ -213,30 +168,21 @@ docker run --rm -p 8000:8000 `
   claimpilot
 ```
 
-Open `http://localhost:8000`. The `/app/data` volume is required so uploaded
-documents, SQLite databases, and review history survive container restarts.
-For deployment, use a Docker-capable service with a persistent volume, such as
-Railway, Render with a persistent disk, or Fly.io with a volume. This is the
-closest way to deploy the current application without changing its storage
-architecture.
+Open `http://localhost:8000` (landing page) and `http://localhost:8000/app` (dashboard).
 
-The workflow is:
+### Deploy on Render (Free Tier Blueprint)
 
-```text
-Select claim
-→ Upload or read claim form, bill, and policy
-→ Extract text from each document
-→ Apply exclusions, room limits, co-payment, and deductible
-→ Calculate payable amount
-→ Show decision reasons for human review
-```
+This repository includes `render.yaml` configured for Render's free Docker web service (`plan: free`, `healthCheckPath: /api/health`):
 
-The curated external verification dataset is under `data/external/curated/`.
-It contains five user bundles with hospital bills and discharge summaries, plus
-five policy PDFs assigned through the user-policy mapping. See
-`data/external/curated/README.md`, `data/external/curated/manifest.json`, and
-`data/external/curated/user_policy_mapping.json` for its contents.
+1. Push your repository to GitHub.
+2. In [dashboard.render.com](https://dashboard.render.com/), choose **New + → Blueprint** and select the repository.
+3. Set `GEMINI_API_KEY` (optional) and click **Apply**.
+4. Render automatically builds `Dockerfile`, generates `APP_JWT_SECRET`, and seeds `/app/data` on startup via `docker-entrypoint.sh`.
 
-The insurance implementation is under `app/insurance/`. Tesseract OCR must be
-installed separately on Windows; the expected executable location is
-`C:\Program Files\Tesseract-OCR\tesseract.exe`.
+### Environment Variables
+
+See `.env.example` for all supported variables:
+- `APP_JWT_SECRET` *(required)* — Secret used to sign JWT tokens
+- `GEMINI_API_KEY` / `GEMINI_MODEL` *(optional)* — Native Google Gemini API for policy Q&A
+- `LLM_API_KEY` / `LLM_API_URL` / `LLM_MODEL` *(optional)* — OpenAI-compatible fallback (e.g., OpenAI or Ollama)
+- `SMTP_HOST` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` *(optional)* — Email notifications on claim status changes
