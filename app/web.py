@@ -288,7 +288,7 @@ def update_current_password(
 
 
 @app.get("/api/me")
-def current_user(request: Request) -> dict[str, str]:
+def current_user(request: Request) -> dict[str, object]:
     identity = request.state.auth
     if identity["role"] == "employee":
         return {
@@ -360,7 +360,7 @@ def require_role(request: Request | None, role: str) -> None:
 
 
 @app.get("/api/users")
-def list_users(request: Request = None) -> list[dict[str, str]]:
+def list_users(request: Request = None) -> list[dict[str, object]]:
     require_role(request, "employee")
     try:
         return list_database_users(PROJECT_ROOT)

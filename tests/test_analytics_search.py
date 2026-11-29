@@ -133,10 +133,15 @@ class TestClaimSearchEndpoint(unittest.TestCase):
         self.assertEqual(ctx.exception.status_code, 403)
 
     def test_landing_and_app_routes(self):
-        from app.web import app_home, health_check, home
+        from types import SimpleNamespace
+        from app.web import app_home, current_user, health_check, home
         self.assertEqual(health_check()["status"], "ok")
         self.assertTrue(str(home().path).endswith("index.html"))
         self.assertTrue(str(app_home().path).endswith("index.html"))
+        fake_member_req = SimpleNamespace(state=SimpleNamespace(auth={"role": "member", "user_id": "user_001"}))
+        me = current_user(fake_member_req)
+        self.assertEqual(me["user_id"], "user_001")
+        self.assertIsNone(me["claim_id"])
 
 
 if __name__ == "__main__":
