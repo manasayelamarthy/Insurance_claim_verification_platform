@@ -290,50 +290,83 @@ function EmployeeDashboard({ onLogout }) {
 }
 
 function Sidebar({ claims, selectedId, query, setQuery, onSelect, loading, statusFilter, setStatusFilter, onViewAnalytics, view }) {
+  const [mobileQueueOpen, setMobileQueueOpen] = useState(false);
+  const selectedClaim = claims.find((c) => c.claim_id === selectedId);
+
   return (
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark">CP</div><div><strong>ClaimPilot</strong><span>Operations console</span></div></div>
       <nav className="nav">
         <button className={`nav-item ${view === "claims" ? "active" : ""}`} onClick={() => onSelect(selectedId)} style={{background:"transparent",border:0,width:"100%",textAlign:"left"}}>
-          <span>▦</span> Claims queue
+          <span>📋</span> Claims queue
         </button>
         <button className={`nav-item ${view === "analytics" ? "active" : ""}`} onClick={onViewAnalytics} style={{background:"transparent",border:0,width:"100%",textAlign:"left"}}>
-          <span>▥</span> Analytics
+          <span>📊</span> Analytics
         </button>
       </nav>
-      <div className="queue-heading">
-        <div><span className="eyebrow">WORK QUEUE</span><h2>Claims</h2></div>
-        <span className="count-badge">{claims.length}</span>
+
+      {/* Mobile-friendly Claim Dropdown + Filter Toggle */}
+      <div className="mobile-claim-switcher">
+        <select
+          aria-label="Select claim"
+          value={selectedId}
+          onChange={(e) => { onSelect(e.target.value); setMobileQueueOpen(false); }}
+        >
+          {claims.length ? claims.map((c) => (
+            <option key={c.claim_id} value={c.claim_id}>
+              📄 {c.claim_id} · {c.patient_name} ({STATUS_LABELS[c.status] || c.status})
+            </option>
+          )) : <option value="">No matching claims</option>}
+        </select>
+        <button
+          type="button"
+          className="mobile-filter-btn"
+          onClick={() => setMobileQueueOpen((o) => !o)}
+          title="Search and filter claims"
+        >
+          {mobileQueueOpen ? "✕ Close" : `🔍 Filter (${claims.length})`}
+        </button>
       </div>
-      <label className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search claims" /></label>
-      <select style={{margin:"8px 0",width:"100%",border:"1px solid #2a3851",borderRadius:6,background:"#1a2740",color:"#c3cada",padding:"7px 9px",fontSize:11}}
-        value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-        <option value="">All statuses</option>
-        <option value="under_review">Under review</option>
-        <option value="documents_pending">Docs pending</option>
-        <option value="documents_requested">Docs requested</option>
-        <option value="approved">Approved</option>
-        <option value="rejected">Rejected</option>
-      </select>
-      <div className="claim-list">
-        {loading ? <p className="muted">Loading queue...</p> : claims.length
-          ? claims.map((claim) => (
-            <button className={`claim-row ${selectedId === claim.claim_id ? "selected" : ""}`} key={claim.claim_id} onClick={() => onSelect(claim.claim_id)}>
-              <span className="claim-avatar">{claim.patient_name?.charAt(0) || "C"}</span>
-              <span className="claim-row-copy">
-                <strong>{claim.claim_id}</strong>
-                <span>{claim.patient_name}</span>
-                <small style={{display:"flex",alignItems:"center",gap:5}}>
-                  {claim.hospital}
-                  <span style={{marginLeft:"auto",padding:"1px 5px",borderRadius:4,background:"#243556",color:"#7ba3f7",fontSize:9,textTransform:"uppercase",whiteSpace:"nowrap"}}>
-                    {STATUS_LABELS[claim.status] || claim.status}
-                  </span>
-                </small>
-              </span>
-              <span className="chevron">›</span>
-            </button>
-          ))
-          : <p className="muted">No claims match your search.</p>}
+
+      <div className={`queue-drawer ${mobileQueueOpen ? "open" : ""}`}>
+        <div className="queue-heading">
+          <div><span className="eyebrow">WORK QUEUE</span><h2>Claims</h2></div>
+          <span className="count-badge">{claims.length}</span>
+        </div>
+        <label className="search-box"><span>🔍</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search claims..." /></label>
+        <select style={{margin:"8px 0",width:"100%",border:"1px solid #2a3851",borderRadius:6,background:"#1a2740",color:"#c3cada",padding:"7px 9px",fontSize:11}}
+          value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">All statuses</option>
+          <option value="under_review">⏳ Under review</option>
+          <option value="documents_pending">📎 Docs pending</option>
+          <option value="documents_requested">📩 Docs requested</option>
+          <option value="approved">✅ Approved</option>
+          <option value="rejected">❌ Rejected</option>
+        </select>
+        <div className="claim-list">
+          {loading ? <p className="muted">Loading queue...</p> : claims.length
+            ? claims.map((claim) => (
+              <button
+                className={`claim-row ${selectedId === claim.claim_id ? "selected" : ""}`}
+                key={claim.claim_id}
+                onClick={() => { onSelect(claim.claim_id); setMobileQueueOpen(false); }}
+              >
+                <span className="claim-avatar">{claim.patient_name?.charAt(0) || "C"}</span>
+                <span className="claim-row-copy">
+                  <strong>{claim.claim_id}</strong>
+                  <span>{claim.patient_name}</span>
+                  <small style={{display:"flex",alignItems:"center",gap:5}}>
+                    {claim.hospital}
+                    <span style={{marginLeft:"auto",padding:"1px 5px",borderRadius:4,background:"#243556",color:"#7ba3f7",fontSize:9,textTransform:"uppercase",whiteSpace:"nowrap"}}>
+                      {STATUS_LABELS[claim.status] || claim.status}
+                    </span>
+                  </small>
+                </span>
+                <span className="chevron">›</span>
+              </button>
+            ))
+            : <p className="muted">No claims match your search.</p>}
+        </div>
       </div>
       <div className="sidebar-footer"><div className="user-avatar">M</div><div><strong>Claims officer</strong><span>Employee workspace</span></div></div>
     </aside>
