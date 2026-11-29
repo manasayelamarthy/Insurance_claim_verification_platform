@@ -205,15 +205,29 @@ def initialize_database(project_root: Path) -> Path:
                     """,
                     (hash_password("member123"), user["user_id"]),
                 )
+            import os
+
+            configured_emp_pw = os.getenv("EMPLOYEE_PASSWORD", "").strip()
+            default_emp_pw = configured_emp_pw or "employee123"
             connection.execute(
                 """
                 INSERT INTO employees
                     (employee_id, password_hash, role, password_is_temporary)
-                VALUES (?, ?, 'employee', 1)
-                ON CONFLICT(employee_id) DO NOTHING
+                VALUES (?, ?, 'employee', 0)
+                ON CONFLICT(employee_id) DO UPDATE SET
+                    password_is_temporary = 0
                 """,
-                ("employee-001", hash_password("employee123")),
+                ("employee-001", hash_password(default_emp_pw)),
             )
+            if configured_emp_pw:
+                connection.execute(
+                    """
+                    UPDATE employees
+                    SET password_hash = ?, password_is_temporary = 0
+                    WHERE employee_id = 'employee-001'
+                    """,
+                    (hash_password(configured_emp_pw),),
+                )
     sync_claim_records(project_root, database)
     return database
 
