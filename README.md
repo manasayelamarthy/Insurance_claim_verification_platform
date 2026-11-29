@@ -1,3 +1,13 @@
+---
+title: ClaimPilot
+emoji: 🛡️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 8000
+pinned: false
+---
+
 # ClaimPilot — AI-Powered Insurance Claim Intelligence Platform
 
 ClaimPilot automates insurance claim verification. It reads hospital bills and

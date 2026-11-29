@@ -24,7 +24,9 @@ COPY web ./web
 COPY --from=frontend-build /frontend/dist ./frontend/dist
 
 # Keep a pristine copy of seed data for first-run initialization
-RUN cp -r /app/data /app/seed_data
+# Make /app/data and /app/seed_data writable by non-root UID (e.g. Hugging Face Spaces UID 1000)
+RUN cp -r /app/data /app/seed_data \
+    && chmod -R a+rwX /app/data /app/seed_data
 
 RUN pip install --no-cache-dir .
 
