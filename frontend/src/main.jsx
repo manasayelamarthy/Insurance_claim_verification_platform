@@ -377,7 +377,7 @@ function AnalyticsDashboard() {
       <section className="page-heading" style={{paddingBottom:20}}>
         <div><div className="breadcrumb">Platform</div><h2>Analytics</h2><p>Live metrics across all claims and members</p></div>
       </section>
-      <section className="metric-grid" style={{gridTemplateColumns:"repeat(4,1fr)"}}>
+      <section className="metric-grid">
         <Metric label="Total claims" value={stats.total_claims} />
         <Metric label="Approval rate" value={`${stats.approval_rate}%`} accent />
         <Metric label="Avg. processing" value={stats.avg_processing_hours != null ? `${stats.avg_processing_hours}h` : "—"} />
@@ -479,7 +479,16 @@ function ClaimWorkspace({ details, onAction }) {
     <>
       <section className="page-heading">
         <div>
-          <div className="breadcrumb">Claims <span>/</span> {decision.claim_id}</div>
+          <div className="breadcrumb">
+            <button
+              type="button"
+              onClick={() => document.querySelector(".sidebar")?.scrollIntoView({ behavior: "smooth" })}
+              style={{ background: "transparent", border: 0, padding: 0, color: "#3768db", fontWeight: 600 }}
+            >
+              Claims
+            </button>
+            <span>/</span> {decision.claim_id}
+          </div>
           <h2>{decision.claim_id} <span className="status-pill">{decision.decision.replace(/_/g, " ")}</span></h2>
           <p>{decision.patient_name} · {decision.hospital}</p>
         </div>
