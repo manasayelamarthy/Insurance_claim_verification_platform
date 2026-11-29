@@ -298,10 +298,10 @@ function Sidebar({ claims, selectedId, query, setQuery, onSelect, loading, statu
       <div className="brand"><div className="brand-mark">CP</div><div><strong>ClaimPilot</strong><span>Operations console</span></div></div>
       <nav className="nav">
         <button className={`nav-item ${view === "claims" ? "active" : ""}`} onClick={() => onSelect(selectedId)} style={{background:"transparent",border:0,width:"100%",textAlign:"left"}}>
-          <span>📋</span> Claims queue
+          <span>▦</span> Claims queue
         </button>
         <button className={`nav-item ${view === "analytics" ? "active" : ""}`} onClick={onViewAnalytics} style={{background:"transparent",border:0,width:"100%",textAlign:"left"}}>
-          <span>📊</span> Analytics
+          <span>▥</span> Analytics
         </button>
       </nav>
 
@@ -314,7 +314,7 @@ function Sidebar({ claims, selectedId, query, setQuery, onSelect, loading, statu
         >
           {claims.length ? claims.map((c) => (
             <option key={c.claim_id} value={c.claim_id}>
-              📄 {c.claim_id} · {c.patient_name} ({STATUS_LABELS[c.status] || c.status})
+              {c.claim_id} · {c.patient_name} ({STATUS_LABELS[c.status] || c.status})
             </option>
           )) : <option value="">No matching claims</option>}
         </select>
@@ -324,7 +324,7 @@ function Sidebar({ claims, selectedId, query, setQuery, onSelect, loading, statu
           onClick={() => setMobileQueueOpen((o) => !o)}
           title="Search and filter claims"
         >
-          {mobileQueueOpen ? "✕ Close" : `🔍 Filter (${claims.length})`}
+          {mobileQueueOpen ? "Close" : `Filter (${claims.length})`}
         </button>
       </div>
 
@@ -333,15 +333,15 @@ function Sidebar({ claims, selectedId, query, setQuery, onSelect, loading, statu
           <div><span className="eyebrow">WORK QUEUE</span><h2>Claims</h2></div>
           <span className="count-badge">{claims.length}</span>
         </div>
-        <label className="search-box"><span>🔍</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search claims..." /></label>
+        <label className="search-box"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search claims..." /></label>
         <select style={{margin:"8px 0",width:"100%",border:"1px solid #2a3851",borderRadius:6,background:"#1a2740",color:"#c3cada",padding:"7px 9px",fontSize:11}}
           value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
           <option value="">All statuses</option>
-          <option value="under_review">⏳ Under review</option>
-          <option value="documents_pending">📎 Docs pending</option>
-          <option value="documents_requested">📩 Docs requested</option>
-          <option value="approved">✅ Approved</option>
-          <option value="rejected">❌ Rejected</option>
+          <option value="under_review">Under review</option>
+          <option value="documents_pending">Docs pending</option>
+          <option value="documents_requested">Docs requested</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
         </select>
         <div className="claim-list">
           {loading ? <p className="muted">Loading queue...</p> : claims.length
