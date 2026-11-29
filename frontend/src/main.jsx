@@ -110,25 +110,24 @@ function LoginPage({ onLogin, onCreateAccount }) {
       <div className="login-decoration"><div className="deco-orb orb-one" /><div className="deco-orb orb-two" /></div>
       <main className="login-card">
         <div className="brand login-brand"><div className="brand-mark">CP</div><div><strong>ClaimPilot</strong><span>Insurance claims platform</span></div></div>
-        <div className="login-copy"><span className="eyebrow blue-eyebrow">WELCOME BACK</span><h1>Sign in to continue</h1><p>Choose how you want to use ClaimPilot today.</p></div>
+        <div className="login-copy"><span className="eyebrow blue-eyebrow">SIGN IN</span><h1>ClaimPilot</h1><p>Select role to continue.</p></div>
         <form onSubmit={submit}>
           <div className="role-options">
             <button type="button" className={`role-option ${role === "employee" ? "selected" : ""}`} onClick={() => { setRole("employee"); setError(""); }}>
-              <span className="role-icon">♙</span><span><strong>Employee</strong><small>Review and manage claims</small></span><i>✓</i>
+              <span className="role-icon">♙</span><span><strong>Employee</strong><small>Review claims</small></span><i>✓</i>
             </button>
             <button type="button" className={`role-option ${role === "user" ? "selected" : ""}`} onClick={() => { setRole("user"); setError(""); }}>
-              <span className="role-icon">♡</span><span><strong>Member</strong><small>View your claim and policy</small></span><i>✓</i>
+              <span className="role-icon">♡</span><span><strong>Member</strong><small>Track claim</small></span><i>✓</i>
             </button>
           </div>
           {role === "employee"
-            ? <label className="field-label login-field">Employee ID<input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="e.g. employee-001" autoFocus /></label>
-            : <label className="field-label login-field">Member ID or user ID<input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="e.g. user_001 or MRN-1039485" /></label>}
-          <label className="field-label login-field">Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" /></label>
+            ? <label className="field-label login-field">Employee ID<input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="employee-001" autoFocus /></label>
+            : <label className="field-label login-field">Member ID or user ID<input value={identifier} onChange={(e) => setIdentifier(e.target.value)} placeholder="user_001 or MRN-1039485" /></label>}
+          <label className="field-label login-field">Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" /></label>
           {error && <div className="login-error">{error}</div>}
-          <button className="login-button">{role === "employee" ? "Open employee dashboard" : "Open member portal"} <span>→</span></button>
+          <button className="login-button">{role === "employee" ? "Sign in as Employee" : "Sign in as Member"} <span>→</span></button>
         </form>
-        <button type="button" className="link-button" onClick={onCreateAccount}>New member? Create an account</button>
-        <p className="login-note">Protected workspace · Your information is handled securely</p>
+        <button type="button" className="link-button" onClick={onCreateAccount}>New member? Create account</button>
       </main>
     </div>
   );
@@ -702,10 +701,10 @@ function UserPortal({ userId, onLogout }) {
         <section className="user-welcome">
           <div>
             <span className="eyebrow blue-eyebrow">MEMBER PORTAL</span>
-            <h1>Good day, {user?.patient_name?.split(" ")[0] || "member"}</h1>
-            <p>Track your claim and get clear answers from your policy documents.</p>
+            <h1>{user?.patient_name || "Member"}</h1>
+            <p>Claim status, document checks, and policy Q&amp;A.</p>
           </div>
-          <div className="member-identity"><span>Signed in as</span><strong>{user?.patient_name || "Member"}</strong><small>{user?.member_id}</small></div>
+          <div className="member-identity"><span>Member ID</span><strong>{user?.member_id || "—"}</strong></div>
         </section>
         {error && <div className="alert alert-error">{error}</div>}
         <section className="user-metric-grid">
@@ -767,16 +766,12 @@ function UserPortal({ userId, onLogout }) {
             )}
           </div>
           <div className="workspace-side">
-            <Panel title="Ask your policy" subtitle="Answers use your assigned policy">
+            <Panel title="Ask your policy" subtitle="Uses your assigned policy">
               <form onSubmit={askQuestion}>
-                <label className="field-label">Your question<textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Example: What is my waiting period?" rows="4" /></label>
-                <button className="ask-button" disabled={asking || !question.trim()}>{asking ? "Finding an answer..." : "Ask policy assistant →"}</button>
+                <label className="field-label">Question<textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="e.g. What is my waiting period?" rows="3" /></label>
+                <button className="ask-button" disabled={asking || !question.trim()}>{asking ? "Searching..." : "Ask →"}</button>
               </form>
-              {answer && <div className="answer-card"><span className="answer-label">POLICY ANSWER</span><p>{answer.answer}</p><div className="citation-list">{answer.citations.map((c) => <span key={`${c.page_number}-${c.section}`}>Page {c.page_number} · {c.section}</span>)}</div></div>}
-            </Panel>
-            <Panel title="Need help?" subtitle="We are here to support you">
-              <p className="help-copy">For questions about an existing claim, keep your claim number and member ID ready when contacting support.</p>
-              <button className="secondary-button full-width">Contact support</button>
+              {answer && <div className="answer-card"><span className="answer-label">ANSWER</span><p>{answer.answer}</p><div className="citation-list">{answer.citations.map((c) => <span key={`${c.page_number}-${c.section}`}>Page {c.page_number} · {c.section}</span>)}</div></div>}
             </Panel>
           </div>
         </div>
